@@ -356,14 +356,14 @@ try {
   assert.match(await page.locator('dd[data-dimensions]').innerText(), /Bust 104 cm/);
   const tones = page.locator('[data-skin-tone-picker]');
   assert.deepEqual(await tones.getByRole('radio').evaluateAll((options) => options.map((option) => option.getAttribute('aria-label'))),
-    ['Very light', 'Fair', 'Light', 'Light medium', 'Medium', 'Golden tan', 'Caramel', 'Medium deep', 'Deep', 'Very deep']);
+    ['Fair', 'Light', 'Light medium', 'Medium', 'Golden tan', 'Caramel', 'Medium deep']);
   const variantBeforeTone = new URL(page.url()).searchParams.get('variant');
   const originalKurti = page.locator('.product-main-image');
   const tonePreview = page.locator('.skin-tone-composite');
   await originalKurti.evaluate((image) => image.decode());
   assert.ok(await originalKurti.evaluate((image) => image.naturalWidth >= 1200));
   assert.equal(await page.locator('.gallery-thumbnails img').first().getAttribute('src'), '/assets/ambi-womens-kurtis.jpg');
-  await tones.getByRole('radio', { name: 'Very deep', exact: true }).check();
+  await tones.getByRole('radio', { name: 'Medium deep', exact: true }).check();
   await tonePreview.waitFor({ state: 'visible' });
   assert.equal(await tonePreview.evaluate((canvas) => canvas.width), await originalKurti.evaluate((image) => image.naturalWidth));
   assert.equal(new URL(page.url()).searchParams.get('variant'), variantBeforeTone);
@@ -388,7 +388,7 @@ try {
   });
   for (const [original, preview] of detailPixels.protectedEdges) assert.deepEqual(preview, original);
   assert.ok(detailPixels.nearbySkin[1] < detailPixels.nearbySkin[0]);
-  assert.equal(await tones.getByRole('radio', { name: 'Very deep', exact: true }).isChecked(), true);
+  assert.equal(await tones.getByRole('radio', { name: 'Medium deep', exact: true }).isChecked(), true);
   await tones.getByRole('radio', { name: 'Light medium', exact: true }).check();
   await tonePreview.waitFor({ state: 'hidden' });
   await page.getByRole('button', { name: 'View product photo 1' }).click();
@@ -405,7 +405,7 @@ try {
 
   const ivoryKurti = categories['womens-kurtis'].products.find((product) => product.metafields.ambi.colour.value === 'Ivory');
   await page.goto(origin + ivoryKurti.url);
-  await page.getByRole('radio', { name: 'Very deep', exact: true }).check();
+  await page.getByRole('radio', { name: 'Medium deep', exact: true }).check();
   await tonePreview.waitFor({ state: 'visible' });
   assert.equal(await originalKurti.getAttribute('src'), '/assets/ambi-womens-kurtis-ivory-hires.jpg');
   assert.ok(await tonePreview.evaluate(async (canvas) => {

@@ -1,5 +1,5 @@
-{% assign tone_names = 'Very light|Fair|Light|Light medium|Medium|Golden tan|Caramel|Medium deep|Deep|Very deep' | split: '|' %}
-{% assign tone_colours = '#f2d3c0|#e9c5ad|#dfb493|#d1a17b|#c29269|#b58158|#a16b45|#8d5d3e|#784b34|#603b2a' | split: '|' %}
+{% assign tone_names = 'Fair|Light|Light medium|Medium|Golden tan|Caramel|Medium deep' | split: '|' %}
+{% assign tone_colours = '#e9c5ad|#dfb493|#d1a17b|#c29269|#b58158|#a16b45|#8d5d3e' | split: '|' %}
 <fieldset class="variant-options skin-tone-options" data-skin-tone-picker data-masks="{{ masks | json | escape }}" data-image-id="{{ image_id }}" hidden>
   <legend>Skin tone <span class="skin-tone-status" data-skin-tone-status></span></legend>
   {% for name in tone_names %}
