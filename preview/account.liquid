@@ -1,0 +1,14 @@
+<section class="content-page">
+  <h1>{% if placed %}Test order complete{% else %}Order history{% endif %}</h1>
+  {% if placed %}<p>{{ placed.id }} was recorded in this preview session. No payment was taken.</p>{% endif %}
+  {% if orders.size == 0 %}
+    <p>Your preview orders will appear here.</p>
+  {% else %}
+    <div class="checkout-order">
+      {% for order in orders %}
+        <div class="summary-row"><span>{{ order.id }} · Sample paid</span><strong>{{ order.total | money_without_trailing_zeros }}</strong></div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  <a class="button" href="/collections/all">Continue shopping</a>
+</section>

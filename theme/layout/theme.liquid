@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="{{ request.locale.iso_code | default: 'en' }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fdf5ea">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="icon" type="image/png" href="{{ 'ambi-favicon.png' | asset_url }}">
+    <title>{{ page_title | escape }}{% unless page_title contains shop.name %} · {{ shop.name | escape }}{% endunless %}</title>
+    {% if page_description %}<meta name="description" content="{{ page_description | escape }}">{% endif %}
+    {% render 'meta-tags' %}
+    {{ content_for_header }}
+    {{ 'ambi.css' | asset_url | stylesheet_tag }}
+    <script src="{{ 'ambi.js' | asset_url }}" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#MainContent">Skip to content</a>
+    {% section 'ambi-header' %}
+    <main id="MainContent">{{ content_for_layout }}</main>
+    {% section 'ambi-footer' %}
+  </body>
+</html>

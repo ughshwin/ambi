@@ -1,0 +1,18 @@
+<div class="content-page">
+  <h1>{{ page.title | escape }}</h1>
+  <div class="page-copy">{{ page.content }}</div>
+  {% form 'contact', id: 'AmbiContact' %}
+    {% if form.posted_successfully? %}
+      <p role="status">Your message has been sent.</p>
+    {% endif %}
+    {% if form.errors %}<div role="alert">{{ form.errors | default_errors }}</div>{% endif %}
+    <label>Name <input type="text" name="contact[name]" autocomplete="name" value="{{ form.name | escape }}"></label>
+    <label>Email <input type="email" name="contact[email]" autocomplete="email" value="{{ form.email | escape }}" required></label>
+    <label>Order number (optional) <input type="text" name="contact[Order number]"></label>
+    <label>Message <textarea name="contact[body]" required>{{ form.body | escape }}</textarea></label>
+    <button class="button" type="submit">Send message</button>
+  {% endform %}
+</div>
+{% schema %}
+{"name":"ambi contact","settings":[]}
+{% endschema %}

@@ -1,0 +1,102 @@
+{% if request.page_type == 'search' %}
+  {% assign listing = search %}
+  {% assign title = 'Search ambi' %}
+  {% assign action = routes.search_url %}
+{% else %}
+  {% assign listing = collection %}
+  {% assign title = collection.title %}
+  {% if collection.handle == 'all' %}{% assign title = 'Shop all' %}{% endif %}
+  {% assign action = collection.url %}
+{% endif %}
+{% assign order = listing.sort_by | default: listing.default_sort_by %}
+<section class="catalog-heading">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ routes.root_url }}">Home</a><span aria-hidden="true">/</span><span>{{ title | escape }}</span></nav>
+    <h1>{{ title | escape }}</h1>
+    {% if request.page_type != 'search' and collection.description != blank %}
+      <div class="catalog-intro">{{ collection.description }}</div>
+    {% endif %}
+  </div>
+</section>
+<section class="container catalog-body" aria-label="Products">
+  <form action="{{ action }}" method="get" class="catalog-form">
+    {% if request.page_type == 'search' %}
+      <div class="form-inline search-field">
+        <label class="visually-hidden" for="page-query">Search ambi</label>
+        <input id="page-query" name="q" type="search" value="{{ search.terms | escape }}" placeholder="Try “dohar” or “kurti”" required>
+        <input type="hidden" name="type" value="product">
+        <button class="button" type="submit">Search</button>
+      </div>
+    {% endif %}
+    {% if listing.filters.size > 0 or listing.sort_options.size > 0 %}
+      <div class="filter-bar">
+        {% if listing.filters.size > 0 %}
+          <div class="filter-menus">
+            {% assign opened_filter = false %}
+            {% for filter in listing.filters %}
+              {% assign selected_filter = false %}
+              {% if filter.active_values.size > 0 or filter.min_value.value != nil or filter.max_value.value != nil %}
+                {% assign selected_filter = true %}
+              {% endif %}
+              <details class="filter-toggle{% if selected_filter %} filter-toggle--selected{% endif %}" name="catalog-filters-{{ section.id | escape }}"
+              {% if selected_filter and opened_filter == false %}
+                open
+                {% assign opened_filter = true %}
+              {% endif %}
+              >
+                <summary><span>{{ filter.label | escape }}{% if filter.active_values.size > 0 %} ({{ filter.active_values.size }}){% endif %}</span></summary>
+                <div class="filter-options{% if filter.type == 'price_range' %} filter-options--price{% endif %}">
+                  {% case filter.type %}
+                    {% when 'list', 'boolean' %}
+                      {% for choice in filter.values %}
+                        <label class="filter-choice">
+                          <input type="checkbox" name="{{ choice.param_name | escape }}" value="{{ choice.value | escape }}"{% if choice.active %} checked{% endif %}{% if choice.count == 0 and choice.active == false %} disabled{% endif %}>
+                          <span>{{ choice.label | escape }}</span>
+                          <span class="filter-choice-count">({{ choice.count }})</span>
+                        </label>
+                      {% endfor %}
+                    {% when 'price_range' %}
+                      <label>Min price <input type="number" min="0" step="0.01" name="{{ filter.min_value.param_name }}" value="{% if filter.min_value.value != nil %}{{ filter.min_value.value | divided_by: 100.0 }}{% endif %}" placeholder="₹0"></label>
+                      <label>Max price <input type="number" min="0" step="0.01" name="{{ filter.max_value.param_name }}" value="{% if filter.max_value.value != nil %}{{ filter.max_value.value | divided_by: 100.0 }}{% endif %}" placeholder="{{ filter.range_max | money_without_trailing_zeros }}"></label>
+                  {% endcase %}
+                </div>
+              </details>
+            {% endfor %}
+          </div>
+        {% endif %}
+        <div class="filter-tools">
+          {% if listing.sort_options.size > 0 %}
+            <label class="sort-control"><span class="sort-label">Sort by</span>
+              <select name="sort_by">
+                {% for option in listing.sort_options %}
+                  <option value="{{ option.value | escape }}"{% if option.value == order %} selected{% endif %}>{{ option.name | escape }}</option>
+                {% endfor %}
+              </select>
+            </label>
+          {% endif %}
+          <div class="filter-actions">
+            <button class="button" type="submit">Apply</button>
+            <a class="text-link" href="{{ action }}{% if request.page_type == 'search' and search.performed %}?type=product&amp;q={{ search.terms | url_encode }}{% endif %}">Clear filters</a>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </form>
+  {% if request.page_type == 'search' and search.performed == false %}
+    <p class="empty-message">Search by product, size, or fabric, or browse the full collection.</p>
+    <a class="button button-outline" href="{{ routes.root_url }}collections/all">Browse all products</a>
+  {% else %}
+    {% if request.page_type == 'search' %}
+      {% paginate search.results by 24 %}
+        {% render 'ambi-results', products: search.results, count: search.results_count, pages: paginate, root: routes.root_url %}
+      {% endpaginate %}
+    {% else %}
+      {% paginate collection.products by 24 %}
+        {% render 'ambi-results', products: collection.products, count: collection.products_count, pages: paginate, root: routes.root_url %}
+      {% endpaginate %}
+    {% endif %}
+  {% endif %}
+</section>
+{% schema %}
+{"name":"ambi product catalog","settings":[]}
+{% endschema %}

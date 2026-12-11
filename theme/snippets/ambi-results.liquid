@@ -1,0 +1,29 @@
+{% if count == 0 %}
+  <div class="empty-state">
+    <h2>No products found</h2>
+    <p>Try different filters or browse the full collection.</p>
+    <a class="button" href="{{ root }}collections/all">Browse all products</a>
+  </div>
+{% else %}
+  <p class="result-count">{{ count }} {% if count == 1 %}product{% else %}products{% endif %}</p>
+  <div class="product-grid">
+    {% for item in products %}
+      {% if item.object_type == 'product' or item.object_type == blank %}{% render 'ambi-card', item: item %}{% endif %}
+    {% endfor %}
+  </div>
+  {% if pages.pages > 1 %}
+    <nav class="pagination" aria-label="Results pages">
+      {% if pages.previous %}<a href="{{ pages.previous.url | escape }}" aria-label="Previous page">Previous</a>{% endif %}
+      {% for part in pages.parts %}
+        {% if part.is_link %}
+          <a href="{{ part.url | escape }}" aria-label="Page {{ part.title | escape }}">{{ part.title | escape }}</a>
+        {% elsif part.title == pages.current_page %}
+          <span aria-current="page" aria-label="Page {{ part.title | escape }}">{{ part.title | escape }}</span>
+        {% else %}
+          <span>{{ part.title | escape }}</span>
+        {% endif %}
+      {% endfor %}
+      {% if pages.next %}<a href="{{ pages.next.url | escape }}" aria-label="Next page">Next</a>{% endif %}
+    </nav>
+  {% endif %}
+{% endif %}

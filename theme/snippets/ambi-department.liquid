@@ -1,0 +1,11 @@
+<a class="department-tile department-tile--{{ department }}" href="{{ link }}">
+  <div class="department-photo">
+    {% if photo != blank %}
+      {{ photo | image_url: width: 1440 | image_tag: widths: '240, 360, 520, 720, 960, 1440', sizes: '50vw', alt: '' }}
+    {% endif %}
+  </div>
+  <div class="department-label">
+    <h2>{{ title | escape }}</h2>
+    {% render 'ambi-icon', name: 'arrow' %}
+  </div>
+</a>

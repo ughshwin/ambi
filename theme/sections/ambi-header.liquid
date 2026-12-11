@@ -1,0 +1,37 @@
+<div class="announcement">
+  {{ section.settings.announcement | escape }}
+</div>
+<header class="site-header">
+  <div class="container header-inner">
+    <details class="mobile-menu">
+      <summary class="icon-button" aria-label="Menu">{% render 'ambi-icon', name: 'menu' %}</summary>
+      <nav aria-label="Mobile navigation">{% render 'ambi-nav', root: routes.root_url %}</nav>
+    </details>
+    <a class="brand" href="{{ routes.root_url }}" aria-label="ambi home">
+      <img src="{{ 'ambi-wordmark.png' | asset_url }}" width="114" height="46" alt="ambi">
+    </a>
+    <nav class="desktop-menu" aria-label="Main navigation">{% render 'ambi-nav', root: routes.root_url %}</nav>
+    <div class="header-actions">
+      <details class="header-search">
+        <summary class="icon-button" aria-label="Search">{% render 'ambi-icon', name: 'search' %}</summary>
+        <form action="{{ routes.search_url }}" method="get" role="search" class="header-search-form">
+          <label for="header-query">Search ambi</label>
+          <div class="form-inline">
+            <input id="header-query" type="search" name="q" placeholder="Try “dohar” or “kurti”" required>
+            <input type="hidden" name="type" value="product">
+            <button class="button" type="submit">Search</button>
+          </div>
+        </form>
+      </details>
+      {% if shop.customer_accounts_enabled %}
+        <a class="icon-button header-account" href="{{ routes.account_url }}" aria-label="Account">{% render 'ambi-icon', name: 'account' %}</a>
+      {% endif %}
+      <a class="icon-button bag-link" href="{{ routes.cart_url }}" aria-label="Bag, {{ cart.item_count }} items">
+        {% render 'ambi-icon', name: 'bag' %}<span class="bag-count" aria-hidden="true">{{ cart.item_count }}</span>
+      </a>
+    </div>
+  </div>
+</header>
+{% schema %}
+{"name":"ambi header","settings":[{"type":"text","id":"announcement","label":"Announcement","default":"Delivery across serviceable PIN codes in India"}]}
+{% endschema %}

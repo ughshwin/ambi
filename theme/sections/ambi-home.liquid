@@ -1,0 +1,95 @@
+{% assign root = routes.root_url %}
+{% assign home_collection = collections['home'] %}
+{% assign kurti_collection = collections['womens-kurtis'] %}
+{% assign home_url = root | append: 'collections/home' %}
+{% assign kurti_url = root | append: 'collections/womens-kurtis' %}
+{% assign home_products = home_collection.products | where: 'available', true %}
+{% assign kurti_products = kurti_collection.products | where: 'available', true %}
+{% assign home_feature = section.settings.featured_home | default: home_products.first %}
+{% assign kurti_feature = section.settings.featured_kurti | default: kurti_products.first %}
+{% assign home_photo = section.settings.hero | default: home_collection.image | default: home_feature.featured_image %}
+{% assign kurti_photo = section.settings.kurti_hero | default: kurti_collection.image | default: kurti_feature.featured_image %}
+{% assign preview_sizes = '(min-width: 981px) 15vw, (min-width: 661px) 28vw, 43vw' %}
+
+<section class="lifestyle-hero" aria-labelledby="home-title">
+  <div class="lifestyle-heading">
+    <img class="lifestyle-motif" src="{{ 'ambi-paisley.png' | asset_url }}" width="280" height="425" alt="">
+    <div class="lifestyle-copy">
+      <h1 id="home-title">{{ section.settings.title | escape }} <em>{{ section.settings.title_accent | escape }}</em></h1>
+      {% if section.settings.intro != blank %}<p>{{ section.settings.intro | escape }}</p>{% endif %}
+      <a class="button" href="{{ root }}collections/all">Shop the collection {% render 'ambi-icon', name: 'arrow' %}</a>
+    </div>
+  </div>
+  <div class="lifestyle-grid">
+    {% render 'ambi-department', title: 'Home', link: home_url, photo: home_photo, department: 'home' %}
+    {% render 'ambi-department', title: 'Women’s Kurtis', link: kurti_url, photo: kurti_photo, department: 'kurtis' %}
+  </div>
+</section>
+
+{% if home_feature != blank or kurti_feature != blank %}
+  <section class="container home-section featured-section" aria-labelledby="featured-title">
+    <div class="section-heading">
+      <h2 id="featured-title">Featured collection</h2>
+      <a class="text-link" href="{{ root }}collections/all">Shop all</a>
+    </div>
+    <ul class="home-product-strip featured-grid" role="list">
+      {% render 'ambi-preview-products', products: home_products, featured: home_feature, count: 3, sizes: preview_sizes %}
+      {% render 'ambi-preview-products', products: kurti_products, featured: kurti_feature, count: 3, sizes: preview_sizes %}
+    </ul>
+  </section>
+{% endif %}
+
+<section class="container home-section home-story" aria-labelledby="story-title">
+  <div class="story-ornament">
+    <img src="{{ 'ambi-paisley.png' | asset_url }}" width="280" height="425" alt="" loading="lazy">
+  </div>
+  <div class="story-copy">
+    <h2 id="story-title">{{ section.settings.story_title | escape }} <em>{{ section.settings.story_title_accent | escape }}</em></h2>
+    <p>{{ section.settings.story | escape }}</p>
+    <a class="text-link" href="{{ root }}pages/our-story">Our story</a>
+  </div>
+</section>
+
+{% assign category_handles = 'bedsheets,pillow-covers,comforters,dohars,womens-kurtis' | split: ',' %}
+{% capture category_rows %}
+  {% for handle in category_handles %}
+    {% assign category = collections[handle] %}
+    {% assign category_products = category.products | where: 'available', true %}
+    {% if category_products.size == 0 %}{% continue %}{% endif %}
+    <section class="category-row" aria-labelledby="category-{{ handle }}">
+      <div class="section-heading category-row-heading">
+        <h3 id="category-{{ handle }}">{{ category.title | escape }}</h3>
+        <a class="text-link" href="{{ category.url }}" aria-label="Shop {{ category.title | escape }}">Shop all</a>
+      </div>
+      <ul class="home-product-strip" role="list">
+        {% render 'ambi-preview-products', products: category_products, count: 6, sizes: preview_sizes, nested_heading: true %}
+      </ul>
+    </section>
+  {% endfor %}
+{% endcapture %}
+{% assign category_rows = category_rows | strip %}
+{% if category_rows != blank %}
+  <section class="container home-section home-categories" aria-labelledby="category-title">
+    <h2 id="category-title">Shop by category</h2>
+    {{ category_rows }}
+  </section>
+{% endif %}
+
+{% schema %}
+{
+  "name":"ambi homepage",
+  "settings":[
+    {"type":"text","id":"title","label":"Headline","default":"The Art of"},
+    {"type":"text","id":"title_accent","label":"Italic headline text","default":"Feeling at Home"},
+    {"type":"textarea","id":"intro","label":"Introduction","default":"Printed bedding for slow mornings and easy kurtis for the day ahead."},
+    {"type":"image_picker","id":"hero","label":"Home hero photograph"},
+    {"type":"image_picker","id":"kurti_hero","label":"Women’s Kurtis hero photograph"},
+    {"type":"product","id":"featured_home","label":"Featured Home product"},
+    {"type":"product","id":"featured_kurti","label":"Featured Women’s Kurtis product"},
+    {"type":"text","id":"story_title","label":"Story headline","default":"Dress your home."},
+    {"type":"text","id":"story_title_accent","label":"Italic story headline text","default":"Dress for the day."},
+    {"type":"textarea","id":"story","label":"Family story excerpt","default":"Our family started ambi for the home you make and the life you live in it. From printed sheets and soft layers for the bed to the kurti you slip on in the morning, we bring the same love of colour and comfort to everyday life."}
+  ],
+  "presets":[{"name":"ambi homepage"}]
+}
+{% endschema %}

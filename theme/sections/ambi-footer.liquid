@@ -1,0 +1,29 @@
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <a href="{{ routes.root_url }}"><img src="{{ 'ambi-logo.jpg' | asset_url }}" width="144" height="144" loading="lazy" alt="ambi, The Art of Feeling at Home"></a>
+    </div>
+    <nav aria-label="Shop">
+      <h2>Shop</h2>
+      {% render 'ambi-nav', root: routes.root_url %}
+    </nav>
+    <nav aria-label="Customer care">
+      <h2>Customer care</h2>
+      <a href="{{ routes.root_url }}pages/size-care">Size &amp; Care</a>
+      <a href="{{ routes.root_url }}pages/shipping">Shipping</a>
+      <a href="{{ routes.root_url }}pages/returns">Returns &amp; Refunds</a>
+      <a href="{{ routes.root_url }}pages/contact">Contact</a>
+      {% if shop.customer_accounts_enabled %}<a href="{{ routes.account_url }}">Order history</a>{% endif %}
+    </nav>
+    <nav aria-label="About ambi">
+      <h2>ambi</h2>
+      <a href="{{ routes.root_url }}pages/our-story">Our Story</a>
+      <a href="{{ routes.root_url }}pages/privacy">Privacy</a>
+      <a href="{{ routes.root_url }}pages/terms">Terms</a>
+    </nav>
+  </div>
+  <div class="container footer-bottom"><span>© {{ 'now' | date: '%Y' }} ambi</span><span>India · INR ₹</span></div>
+</footer>
+{% schema %}
+{"name":"ambi footer","settings":[]}
+{% endschema %}

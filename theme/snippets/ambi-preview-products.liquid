@@ -1,0 +1,8 @@
+{% if featured != blank %}
+  <li>{% render 'ambi-card', item: featured, sizes: sizes, nested_heading: nested_heading %}</li>
+  {% assign products = products | reject: 'id', featured.id %}
+  {% assign count = count | minus: 1 %}
+{% endif %}
+{% for item in products limit: count %}
+  <li>{% render 'ambi-card', item: item, sizes: sizes, nested_heading: nested_heading %}</li>
+{% endfor %}

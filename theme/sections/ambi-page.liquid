@@ -1,0 +1,17 @@
+<article class="content-page">
+  <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ routes.root_url }}">Home</a><span aria-hidden="true">/</span><span>{{ page.title | escape }}</span></nav>
+  <h1>{{ page.title | escape }}</h1>
+  {% if page.handle == 'our-story' %}
+    <div class="story-mark"><img src="{{ 'ambi-logo.jpg' | asset_url }}" width="260" height="260" alt="ambi, The Art of Feeling at Home"></div>
+  {% endif %}
+  <div class="page-copy">{{ page.content }}</div>
+  {% if page.handle == 'size-care' %}
+    <section aria-labelledby="kurti-fit">
+      <h2 id="kurti-fit">Find your kurti fit</h2>
+      <p>Lay a kurti that fits you well flat. Measure across the bust and double that width. Measure the length from the high point of the shoulder to the hem. Compare these measurements with the garment measurements for each size on the product page.</p>
+    </section>
+  {% endif %}
+</article>
+{% schema %}
+{"name":"ambi content page","settings":[]}
+{% endschema %}

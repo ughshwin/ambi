@@ -1,0 +1,8 @@
+<div class="pin-check" data-pin-check>
+  <label for="delivery-postcode">{% render 'ambi-icon', name: 'pin' %} Check delivery</label>
+  <div class="form-inline">
+    <input id="delivery-postcode" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" placeholder="6-digit PIN code" autocomplete="postal-code">
+    <button class="button button-outline" type="button">Check</button>
+  </div>
+  <p data-pin-message class="pin-message" aria-live="polite"></p>
+</div>

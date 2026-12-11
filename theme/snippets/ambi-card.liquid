@@ -1,0 +1,25 @@
+<article class="product-card">
+  <a href="{{ item.url }}" class="card-link">
+    <div class="card-image">
+      {% if item.featured_image %}
+        {% assign photo_alt = item.featured_image.alt | default: item.title %}
+        {% assign card_sizes = sizes | default: '(min-width: 980px) 22vw, 45vw' %}
+        {{ item.featured_image | image_url: width: 1000 | image_tag: widths: '240, 360, 520, 800, 1000', sizes: card_sizes, loading: 'lazy', alt: photo_alt }}
+      {% endif %}
+      {% unless item.available %}<span class="stock-badge">Sold out</span>{% endunless %}
+    </div>
+    <div class="card-info">
+      {% if nested_heading %}
+        <h4 class="card-title">{{ item.title | escape }}</h4>
+      {% else %}
+        <h3 class="card-title">{{ item.title | escape }}</h3>
+      {% endif %}
+      {% assign material = item.metafields.ambi.material.value %}
+      {% assign colour = item.metafields.ambi.colour.value %}
+      {% if material != blank or colour != blank %}
+        <p>{% if material != blank %}{{ material | escape }}{% endif %}{% if material != blank and colour != blank %} · {% endif %}{% if colour != blank %}{{ colour | escape }}{% endif %}</p>
+      {% endif %}
+      <span class="card-price">{% if item.price_varies %}From {% endif %}{{ item.price_min | money_without_trailing_zeros }}</span>
+    </div>
+  </a>
+</article>

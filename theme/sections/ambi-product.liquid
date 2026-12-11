@@ -1,0 +1,110 @@
+{% assign current = product.selected_or_first_available_variant %}
+{% assign initial_image = current.featured_image | default: product.featured_image %}
+{% assign initial_alt = initial_image.alt | default: product.title %}
+{% assign category = product.collections.first %}
+{% assign kurti_collection = product.collections | where: 'handle', 'womens-kurtis' | first %}
+{% if kurti_collection %}{% assign category = kurti_collection %}{% endif %}
+<div class="container product-page" data-product>
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ routes.root_url }}">Home</a><span aria-hidden="true">/</span>
+    {% if category != blank %}<a href="{{ category.url }}">{{ category.title | escape }}</a><span aria-hidden="true">/</span>{% endif %}
+    <span>{{ product.title | escape }}</span>
+  </nav>
+  <div class="product-layout">
+    <div class="gallery">
+      <div class="gallery-image">
+        {% if initial_image %}
+          {{ initial_image | image_url: width: 1100 | image_tag: alt: initial_alt, fetchpriority: 'high', class: 'product-main-image' }}
+        {% endif %}
+      </div>
+      {% if product.images.size > 1 %}
+        <div class="gallery-thumbnails" aria-label="Product photos">
+          {% for image in product.images %}
+            {% assign alt = image.alt | default: product.title %}
+            <button class="thumb" type="button" data-image="{{ image | image_url: width: 1100 }}" data-alt="{{ alt | escape }}" aria-label="View product photo {{ forloop.index }}" aria-pressed="{% if image.id == initial_image.id %}true{% else %}false{% endif %}">
+              {{ image | image_url: width: 180 | image_tag: alt: '', loading: 'lazy' }}
+            </button>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="product-information">
+      {% if product.type != blank %}<p class="product-type">{{ product.type | escape }}</p>{% endif %}
+      <h1>{{ product.title | escape }}</h1>
+      <div class="product-price" role="status">
+        <span data-price>{{ current.price | money_without_trailing_zeros }}</span>
+        <s data-compare{% unless current.compare_at_price > current.price %} hidden{% endunless %}>{% if current.compare_at_price > current.price %}{{ current.compare_at_price | money_without_trailing_zeros }}{% endif %}</s>
+      </div>
+      <div class="product-description">{{ product.description }}</div>
+
+      <form id="ambi-product-form" data-add-product method="post" action="{{ routes.cart_add_url }}" data-endpoint="{{ routes.cart_add_url }}.js" data-cart="{{ routes.cart_url }}">
+        {% unless product.has_only_default_variant %}
+          {% for option in product.options_with_values %}
+            {% assign option_index = forloop.index0 %}
+            <fieldset class="variant-options" data-variant-group>
+              <legend>{{ option.name | escape }}</legend>
+              {% for value in option.values %}
+                {% assign option_name = value.name | default: value %}
+                <label class="variant-chip">
+                  <input type="radio" name="ambi-option-{{ option_index }}" value="{{ option_name | escape }}"{% if current.options[option_index] == option_name %} checked{% endif %}>
+                  <span>{{ option_name | escape }}</span>
+                </label>
+              {% endfor %}
+            </fieldset>
+          {% endfor %}
+        {% endunless %}
+        <select name="id" data-variants aria-label="Variant">
+          {% for variant in product.variants %}
+            {% assign variant_image = variant.featured_image | default: product.featured_image %}
+            {% assign variant_dimensions = variant.metafields.ambi.dimensions.value | default: product.metafields.ambi.dimensions.value %}
+            <option value="{{ variant.id }}"{% if variant.id == current.id %} selected{% endif %}
+              data-options="{{ variant.options | json | escape }}"
+              data-available="{{ variant.available }}"
+              data-price="{{ variant.price | money_without_trailing_zeros | strip_html | escape }}"
+              data-compare="{% if variant.compare_at_price > variant.price %}{{ variant.compare_at_price | money_without_trailing_zeros | strip_html | escape }}{% endif %}"
+              data-dimensions="{{ variant_dimensions | escape }}"
+              data-image="{% if variant_image %}{{ variant_image | image_url: width: 1100 }}{% endif %}"
+              data-alt="{{ variant_image.alt | default: product.title | escape }}">{{ variant.title | escape }}{% unless variant.available %} (sold out){% endunless %}</option>
+          {% endfor %}
+        </select>
+        {% assign dimensions = current.metafields.ambi.dimensions.value | default: product.metafields.ambi.dimensions.value %}
+        <dl class="product-specs">
+          <div><dt>{% if kurti_collection %}Garment measurements{% else %}Dimensions{% endif %}</dt><dd data-dimensions>{{ dimensions | default: 'See the size guide' | escape }}</dd></div>
+          {% if product.metafields.ambi.pack_contents.value != blank %}
+            <div><dt>In the pack</dt><dd>{{ product.metafields.ambi.pack_contents.value | escape }}</dd></div>
+          {% endif %}
+        </dl>
+        <a class="text-link size-link" href="{{ routes.root_url }}pages/size-care{% if kurti_collection %}#kurti-fit{% endif %}">Size guide</a>
+      </form>
+
+      {% for block in section.blocks %}{% render block %}{% endfor %}
+      <button class="button add-button" type="submit" form="ambi-product-form" data-add-button{% unless current.available %} disabled{% endunless %}>
+        {% if current.available %}Add to bag{% else %}Sold out{% endif %}
+      </button>
+      <p class="form-message" data-add-error role="alert" hidden></p>
+      <div class="product-details">
+        {% if product.metafields.ambi.material.value != blank or product.metafields.ambi.construction.value != blank %}
+          <details><summary>Fabric &amp; construction</summary><p>{{ product.metafields.ambi.material.value | escape }}{% if product.metafields.ambi.construction.value != blank %}<br>{{ product.metafields.ambi.construction.value | escape }}{% endif %}</p></details>
+        {% endif %}
+        {% if product.metafields.ambi.care.value != blank %}
+          <details><summary>Care instructions</summary><p>{{ product.metafields.ambi.care.value | escape | newline_to_br }}</p></details>
+        {% endif %}
+        <details><summary>Shipping &amp; returns</summary><p>Delivery is available to serviceable PIN codes in India. Review <a class="text-link" href="{{ routes.root_url }}pages/shipping">shipping</a> and <a class="text-link" href="{{ routes.root_url }}pages/returns">returns</a> before ordering.</p></details>
+      </div>
+    </div>
+  </div>
+  {% assign related = section.settings.related | default: collections['featured'] %}
+  {% assign other_products = related.products | reject: 'id', product.id %}
+  {% if other_products.size > 0 %}
+    <section class="home-section" aria-labelledby="related-title">
+      <div class="section-heading"><h2 id="related-title">More from ambi</h2></div>
+      <div class="product-grid">
+        {% for item in other_products limit: 4 %}{% render 'ambi-card', item: item %}{% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% schema %}
+{"name":"ambi product","settings":[{"type":"collection","id":"related","label":"Related product collection"}],"blocks":[{"type":"@app"}]}
+{% endschema %}

@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "main": {
+      "type": "ambi-contact",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

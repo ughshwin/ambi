@@ -1,0 +1,30 @@
+<section class="content-page">
+  <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/cart">Your bag</a><span aria-hidden="true">/</span><span>Checkout</span></nav>
+  <h1>Preview checkout</h1>
+  <p>Try a prepaid order with sample data. No payment or address is collected.</p>
+  <form method="get" action="/checkout">
+    <label>Delivery PIN code
+      <input name="pin" value="{{ pin | escape }}" pattern="[1-9][0-9]{5}" maxlength="6" inputmode="numeric" required>
+    </label>
+    <button class="button button-outline" type="submit">Review total</button>
+  </form>
+  {% if pin != blank and available == false %}
+    <p class="form-message" role="alert">This PIN code is outside the sample delivery area.</p>
+  {% endif %}
+  {% if available %}
+    <div class="checkout-order">
+      <div class="summary-row"><span>Subtotal</span><strong>{{ cart.total_price | money_without_trailing_zeros }}</strong></div>
+      <div class="summary-row"><span>Sample shipping</span><strong>{{ shippingPrice | money_without_trailing_zeros }}</strong></div>
+      <div class="summary-row"><span>Total</span><strong>{{ total | money_without_trailing_zeros }}</strong></div>
+    </div>
+    {% if failed %}<p class="form-message" role="alert">Sample payment failed. Your bag is saved and you can retry.</p>{% endif %}
+    <form method="post" action="/checkout">
+      <input type="hidden" name="pin" value="{{ pin | escape }}">
+      <label>Prepaid method
+        <select name="method"><option>UPI</option><option>Card</option><option>Net banking</option></select>
+      </label>
+      <button class="button" type="submit" name="outcome" value="paid">Complete test order</button>
+      <button class="button button-outline" type="submit" name="outcome" value="failed">Simulate payment failure</button>
+    </form>
+  {% endif %}
+</section>
