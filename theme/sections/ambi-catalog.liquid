@@ -31,7 +31,10 @@
     {% if listing.filters.size > 0 or listing.sort_options.size > 0 %}
       <div class="filter-bar">
         {% if listing.filters.size > 0 %}
-          <div class="filter-menus">
+          <button class="filter-trigger" type="button" aria-expanded="false" aria-controls="CatalogFilters-{{ section.id | escape }}" hidden>
+            <span>Filters <span class="filter-trigger-count" hidden></span></span>
+          </button>
+          <div class="filter-menus" id="CatalogFilters-{{ section.id | escape }}">
             {% assign opened_filter = false %}
             {% for filter in listing.filters %}
               {% assign selected_filter = false %}
@@ -75,8 +78,8 @@
             </label>
           {% endif %}
           <div class="filter-actions">
-            <button class="button" type="submit">Apply</button>
             <a class="text-link" href="{{ action }}{% if request.page_type == 'search' and search.performed %}?type=product&amp;q={{ search.terms | url_encode }}{% endif %}">Clear filters</a>
+            <button class="button" type="submit">Apply</button>
           </div>
         </div>
       </div>

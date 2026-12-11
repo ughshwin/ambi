@@ -18,6 +18,34 @@ function setupDisclosure(details) {
   });
 }
 
+function setupCatalogFilters(bar) {
+  const trigger = bar.querySelector('.filter-trigger');
+  if (!trigger) return;
+
+  const count = bar.querySelectorAll('.filter-toggle--selected').length;
+  if (count) {
+    const badge = trigger.querySelector('.filter-trigger-count');
+    badge.textContent = count;
+    badge.hidden = false;
+  }
+  trigger.hidden = false;
+  bar.dataset.filterReady = '';
+
+  function setExpanded(expanded) {
+    trigger.setAttribute('aria-expanded', String(expanded));
+  }
+
+  trigger.addEventListener('click', () => setExpanded(trigger.getAttribute('aria-expanded') === 'false'));
+  bar.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || trigger.getAttribute('aria-expanded') !== 'true') return;
+    setExpanded(false);
+    trigger.focus();
+  });
+  document.addEventListener('click', (event) => {
+    if (trigger.getAttribute('aria-expanded') === 'true' && !bar.contains(event.target)) setExpanded(false);
+  });
+}
+
 function setupProduct(product) {
   const form = product.querySelector('[data-add-product]');
   const variantSelect = product.querySelector('[data-variants]');
@@ -110,4 +138,5 @@ function setupProduct(product) {
 }
 
 for (const disclosure of document.querySelectorAll('.header-search, .mobile-menu')) setupDisclosure(disclosure);
+for (const bar of document.querySelectorAll('.filter-bar')) setupCatalogFilters(bar);
 for (const product of document.querySelectorAll('[data-product]')) setupProduct(product);

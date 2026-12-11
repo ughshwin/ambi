@@ -48,6 +48,18 @@ function readFilterLayout(page) {
   }));
 }
 
+async function checkProductCardStyle(cards) {
+  const styles = await cards.evaluateAll((items) => items.map((card) => ({
+    background: getComputedStyle(card).backgroundColor,
+    radius: getComputedStyle(card).borderTopLeftRadius,
+    imageRadius: getComputedStyle(card.querySelector('.card-image')).borderTopLeftRadius,
+  })));
+  assert.ok(styles.length > 0);
+  for (const style of styles) {
+    assert.deepEqual(style, { background: 'rgb(247, 236, 223)', radius: '16px', imageRadius: '16px' });
+  }
+}
+
 async function checkHomepageDepartments(page, { mobile = false } = {}) {
   const departments = page.locator('.lifestyle-grid .department-tile');
   assert.deepEqual(await departments.locator('h2').allTextContents(), ['Home', 'Women’s Kurtis']);
@@ -60,10 +72,19 @@ async function checkHomepageDepartments(page, { mobile = false } = {}) {
     return { x, y, width, height, bottom };
   }));
   const banner = await page.locator('.lifestyle-heading').boundingBox();
+  const { left, right, viewportWidth, corners } = await page.locator('.lifestyle-hero').evaluate((hero) => ({
+    left: hero.getBoundingClientRect().left,
+    right: hero.getBoundingClientRect().right,
+    viewportWidth: document.documentElement.clientWidth,
+    corners: [...hero.querySelectorAll('.lifestyle-heading, .department-photo')].map((panel) => getComputedStyle(panel).borderTopLeftRadius),
+  }));
+  assert.equal(left, 0);
+  assert.ok(Math.abs(right - viewportWidth) <= 1);
+  assert.deepEqual(corners, ['0px', '0px', '0px']);
   assert.ok(Math.abs(home.width - kurtis.width) <= 1 && Math.abs(home.height - kurtis.height) <= 1);
   if (mobile) {
     assert.ok(home.x < kurtis.x && home.y === kurtis.y);
-    assert.ok(banner.y + banner.height <= home.y + 1);
+    assert.ok(Math.abs(banner.y + banner.height - home.y) <= 1);
   } else {
     assert.ok(Math.abs(banner.width - home.width) <= 1);
     assert.ok(home.y === banner.y && Math.abs(banner.x + banner.width - home.x) <= 1);
@@ -109,6 +130,7 @@ try {
     collection.products.filter((product) => product.available).slice(0, 3)
   ));
   assert.deepEqual(await page.locator('.featured-grid .card-title').allTextContents(), featuredProducts.map((product) => product.title));
+  await checkProductCardStyle(page.locator('.home-product-strip .product-card'));
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(253, 245, 234)');
   await page.evaluate(() => document.fonts.ready);
   assert.equal(await page.evaluate(() => [...document.fonts].some((font) => font.family.includes('Cormorant Garamond') && font.status === 'loaded')), true);
@@ -175,6 +197,12 @@ try {
   await page.getByRole('searchbox', { name: 'Search ambi' }).press('Enter');
   await page.getByRole('heading', { name: 'Kesari Floral Dohar' }).waitFor();
   assert.equal(await page.locator('.result-count').innerText(), '100 products');
+  await checkProductCardStyle(page.locator('.product-card'));
+  const desktopFilter = page.getByRole('button', { name: /^Filters/ });
+  const desktopFiltersPanel = page.locator('.filter-menus');
+  assert.equal(await desktopFilter.getAttribute('aria-expanded'), 'false');
+  assert.equal(await desktopFiltersPanel.isVisible(), false);
+  await desktopFilter.click();
   const openFilter = page.locator('.filter-toggle[open] > summary');
   await page.locator('.filter-toggle > summary').filter({ hasText: 'Colour' }).click();
   await page.locator('.filter-toggle > summary').filter({ hasText: 'Price' }).press('Enter');
@@ -188,11 +216,15 @@ try {
   assert.equal(await page.locator('.result-count').innerText(), '500 products');
 
   const toolbarLayout = await readFilterLayout(page);
+  await desktopFilter.click();
   await page.locator('summary').filter({ hasText: 'Colour' }).click();
   assert.deepEqual(await readFilterLayout(page), toolbarLayout);
   await page.locator('summary').filter({ hasText: 'Price' }).click();
   assert.deepEqual(await readFilterLayout(page), toolbarLayout);
   await shot(page, 'ambi-filter-design.png');
+  await page.locator('.result-count').click();
+  assert.equal(await desktopFiltersPanel.isVisible(), false);
+  await desktopFilter.click();
   await page.locator('summary').filter({ hasText: 'Colour' }).click();
   await page.getByRole('checkbox', { name: /^Teal \(/ }).check();
   await page.getByRole('checkbox', { name: /^Wine \(/ }).check();
@@ -207,7 +239,8 @@ try {
   const pageTwo = await page.locator('.product-card h3').allTextContents();
   assert.ok(pageTwo.length > 0 && pageTwo.every((title) => !pageOne.includes(title)));
   await checkListingPhotos(page);
-  await page.locator('summary').filter({ hasText: 'Colour' }).click();
+  await desktopFilter.click();
+  assert.deepEqual(await openFilter.allTextContents(), ['Colour (2)']);
   await shot(page, 'ambi-colour-filter.png');
 
   await page.locator('summary').filter({ hasText: 'Category' }).click();
@@ -224,6 +257,8 @@ try {
   await page.getByLabel('Max price').fill('5000');
   await page.getByRole('button', { name: 'Apply' }).click();
   await page.getByRole('heading', { name: 'Anaar Quilted Comforter' }).waitFor();
+  await page.getByRole('button', { name: 'Filters 6' }).waitFor();
+  assert.equal(await desktopFiltersPanel.isVisible(), false);
   assert.deepEqual(await openFilter.allTextContents(), ['Category (1)']);
   assert.equal(await page.locator('.filter-toggle--selected').count(), 6);
   assert.equal(new URL(page.url()).searchParams.has('page'), false);
@@ -249,10 +284,18 @@ try {
     await page.goto(origin + '/collections/' + handle);
     assert.equal(await page.locator('.result-count').innerText(), '100 products');
     assert.equal(await page.locator('.product-card').count(), 24);
+    await checkProductCardStyle(page.locator('.product-card'));
+  }
+  const desktopColumns = await page.locator('.product-grid').evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+  assert.equal(desktopColumns, 4);
+  if (screenshots) {
+    await page.goto(origin + '/collections/bedsheets');
+    await shot(page, 'ambi-desktop-catalog.png');
   }
 
   await page.goto(origin + '/products/gul-paisley-bedsheet');
   await page.getByRole('heading', { name: 'Gul Paisley Bedsheet', exact: true }).waitFor();
+  await checkProductCardStyle(page.getByRole('region', { name: 'More from ambi' }).locator('.product-card'));
   await shot(page, 'ambi-product.png');
   await page.getByText('King', { exact: true }).click();
   assert.equal(await page.getByRole('button', { name: 'Sold out' }).isDisabled(), true);
@@ -319,6 +362,7 @@ try {
     await mobile.goto(origin);
     assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     await checkHomepageDepartments(mobile, { mobile: true });
+    await checkProductCardStyle(mobile.locator('.home-product-strip .product-card'));
     if (device === 'iPhone 13') await shot(mobile, 'ambi-mobile.png');
     const mobileCategories = mobile.getByRole('region', { name: 'Shop by category' });
     assert.equal(await mobileCategories.locator('.category-row').count(), 5);
@@ -332,29 +376,51 @@ try {
     await mobile.locator('summary[aria-label="Menu"]').click();
     await mobile.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Women’s Kurtis' }).click();
     await mobile.getByRole('heading', { name: 'Women’s Kurtis', exact: true }).waitFor();
+    const mobileFilter = mobile.getByRole('button', { name: /^Filters/ });
+    const facets = mobile.locator('.filter-menus');
+    assert.equal(await mobileFilter.getAttribute('aria-expanded'), 'false');
+    assert.equal(await facets.isVisible(), false);
     const mobileToolbar = await readFilterLayout(mobile);
+    await mobileFilter.click();
+    await facets.waitFor({ state: 'visible' });
     await mobile.locator('.filter-toggle > summary').filter({ hasText: 'Colour' }).click();
     const mobilePrice = mobile.locator('.filter-toggle > summary').filter({ hasText: 'Price' });
     await mobilePrice.click();
     assert.deepEqual(await mobile.locator('.filter-toggle[open] > summary').allTextContents(), ['Price']);
-    assert.deepEqual(await readFilterLayout(mobile), mobileToolbar);
+    assert.deepEqual((await readFilterLayout(mobile))[1], mobileToolbar[1]);
     const menuFits = await mobile.locator('.filter-toggle[open] .filter-options').evaluate((menu) => {
       const { left, right, top } = menu.getBoundingClientRect();
       const actions = document.querySelector('.filter-actions').getBoundingClientRect();
       return left >= 0 && right <= window.innerWidth && top >= actions.bottom;
     });
     assert.ok(menuFits);
-    if (device === 'iPhone 13' && screenshots) {
-      await mobile.locator('.filter-bar').evaluate((bar) => bar.scrollIntoView({ block: 'start' }));
-      await shot(mobile, 'ambi-mobile-filter-design.png');
-    }
-    await mobilePrice.click();
-    assert.equal(await mobile.locator('.filter-toggle[open]').count(), 0);
+    await mobile.getByLabel('Min price').press('Escape');
+    assert.equal(await mobileFilter.getAttribute('aria-expanded'), 'false');
+    assert.equal(await mobileFilter.evaluate((control) => control === document.activeElement), true);
+    await mobileFilter.click();
+    await mobile.locator('.filter-toggle > summary').filter({ hasText: 'Colour' }).click();
+    await mobile.getByRole('checkbox', { name: /^Teal \(/ }).check();
+    await mobile.getByLabel('Sort by').selectOption('price-ascending');
+    await mobile.getByRole('button', { name: 'Apply', exact: true }).click();
+    await mobile.getByRole('button', { name: 'Filters 1' }).waitFor();
+    assert.equal(await facets.isVisible(), false);
+    const mobileQuery = new URL(mobile.url()).searchParams;
+    assert.equal(mobileQuery.get('filter.p.m.ambi.colour'), 'Teal');
+    assert.equal(mobileQuery.get('sort_by'), 'price-ascending');
+    await mobile.getByRole('link', { name: 'Clear filters' }).click();
+    assert.equal(await mobile.locator('.result-count').innerText(), '100 products');
     await mobile.getByRole('link', { name: /Gulab Cotton Kurti/ }).click();
     await mobile.getByRole('button', { name: 'Add to bag' }).click();
     await mobile.waitForURL('**/cart');
     await mobile.getByRole('link', { name: 'Remove Gulab Cotton Kurti' }).click();
     await mobile.getByRole('heading', { name: 'Your bag is empty' }).waitFor();
+    if (device === 'iPhone 13' && screenshots) {
+      await mobile.goto(origin + '/collections/bedsheets');
+      await shot(mobile, 'ambi-mobile-catalog.png');
+      await mobileFilter.click();
+      await mobilePrice.click();
+      await shot(mobile, 'ambi-mobile-filter-design.png');
+    }
     await mobile.close();
   }
 
