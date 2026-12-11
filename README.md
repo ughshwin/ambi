@@ -21,6 +21,16 @@ The homepage features three Home products and three kurtis. Below the story, eac
 
 Run `npm test` in another terminal while the preview is running. Set `AMBI_PREVIEW_URL` to the printed URL if the port differs from 4173. The test uses the installed Microsoft Edge on Windows. Set `AMBI_CHROMIUM` to point it at a different Chromium executable. To save browser screenshots, set `AMBI_SCREENSHOT_DIR`.
 
+## Deploy the preview on Vercel
+
+Import this repository into Vercel with the repository root as the **Root Directory** and `main` as the production branch. The project configuration builds the static files into `public` and rewrites storefront requests to a Node.js function that uses the same Liquid renderer and routes as localhost. Open `/healthz` on the deployed URL to check that the function can load the 500-product catalog. [Vercel Node.js runtime](https://vercel.com/docs/functions/runtimes/node-js) · [Vercel rewrites](https://vercel.com/docs/routing/rewrites)
+
+The hosted site uses the sample catalog and simulated checkout. The bag and recent test orders are stored in a browser cookie. The Shopify setup below handles real inventory, payments, and fulfilment.
+
+In the Vercel project, open **Analytics** and enable Web Analytics for page views and traffic sources. Open **Speed Insights** and enable it for real-user performance data, then redeploy. Both SDKs are included in the build. Their event callbacks remove query strings and fragments, such as search terms and delivery PIN codes, from page URLs. [Web Analytics setup](https://vercel.com/docs/analytics/quickstart) · [Speed Insights setup](https://vercel.com/docs/speed-insights/quickstart)
+
+Use **Observability** to review storefront function requests and errors, and **Logs** to diagnose individual failures. Use Shopify’s order and inventory reports once the live store is accepting orders. [Vercel Observability](https://vercel.com/docs/observability) · [Runtime logs](https://vercel.com/docs/logs/runtime)
+
 ## Set up the Shopify store
 
 1. **Upload the theme as unpublished.** Upload the packaged ZIP under Shopify’s theme library, or use `shopify theme push --path theme --unpublished --store YOUR-SHOP.myshopify.com`. Preview with the family’s merchant account. The theme package contains the brand artwork and fonts. Product and editorial photography belong in the merchant catalog or theme editor. [Shopify theme push](https://shopify.dev/docs/api/shopify-cli/theme/theme-push)

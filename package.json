@@ -3,14 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch preview/server.mjs",
-    "preview": "node preview/server.mjs",
+    "dev": "node --watch preview/local.mjs",
+    "preview": "node preview/local.mjs",
+    "build": "node scripts/build-preview.mjs",
     "test": "node preview/smoke.mjs"
   },
   "dependencies": {
+    "@vercel/analytics": "2.0.1",
+    "@vercel/speed-insights": "2.1.1",
     "liquidjs": "10.31.0"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "playwright-core": "1.66.0"
   }
 }

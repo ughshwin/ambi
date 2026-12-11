@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "public",
+  "functions": {
+    "api/storefront.js": {
+      "includeFiles": "{preview/*.liquid,theme/layout/theme.liquid,theme/sections/ambi-*.liquid,theme/snippets/ambi-*.liquid}"
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/api/storefront?__ambi_path=/" },
+    {
+      "source": "/:__ambi_path((?!api(?:/|$)|assets(?:/|$)|_vercel(?:/|$)).+)",
+      "destination": "/api/storefront?__ambi_path=:__ambi_path"
+    }
+  ]
+}

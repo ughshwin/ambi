@@ -1,3 +1,7 @@
 node_modules/
 .shopify/
+.vercel/
+.env
+.env*.local
+/public/
 *.zip

@@ -1,18 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Liquid } from 'liquidjs';
 import { categories, information, products, variants } from './catalog.mjs';
 import { listingFor } from './listing.mjs';
+import { getSession, saveSession, cartLineLimit } from './session.mjs';
 
-const previewRoot = dirname(fileURLToPath(import.meta.url));
+const onVercel = process.env.VERCEL === '1';
+const previewRoot = onVercel ? join(process.cwd(), 'preview') : dirname(fileURLToPath(import.meta.url));
 const theme = join(previewRoot, '../theme');
-const host = '127.0.0.1';
-const requestedPort = process.env.AMBI_PREVIEW_PORT;
-let port = Number(requestedPort || 4173);
-let origin = 'http://' + host + ':' + port;
+const headerScripts = '<meta name="robots" content="noindex,nofollow"><script src="/assets/preview.js" defer></script>' +
+  (onVercel ? '<script src="/assets/ambi-vercel-metrics.js" defer></script>' : '');
 const liquid = new Liquid({ root: join(theme, 'snippets'), extname: '.liquid' });
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escape = (value) => String(value).replace(/[&<>"']/g, (character) => entities[character]);
@@ -69,7 +68,7 @@ async function renderSection(name, scope) {
 
 async function page(res, url, session, { section, body, title, pageType, data, status = 200 }) {
   const scope = {
-    canonical_url: origin + url.pathname,
+    canonical_url: url.origin + url.pathname,
     page_title: title,
     page_description: 'Shop ambi bedding and women’s kurtis for home and wardrobe.',
     request: { locale: { iso_code: 'en-IN' }, page_type: pageType },
@@ -77,7 +76,7 @@ async function page(res, url, session, { section, body, title, pageType, data, s
     cart: cartSummary(session),
     routes,
     collections: categories,
-    content_for_header: '<meta name="robots" content="noindex,nofollow"><script src="/assets/preview.js" defer></script>',
+    content_for_header: headerScripts,
     ...data,
   };
   const [header, content, footer] = await Promise.all([
@@ -90,17 +89,6 @@ async function page(res, url, session, { section, body, title, pageType, data, s
   });
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(html);
-}
-
-const sessions = new Map();
-function getSession(req, res) {
-  const existing = req.headers.cookie?.match(/(?:^|; )ambi_preview=([a-f0-9-]+)/)?.[1];
-  if (sessions.has(existing)) return sessions.get(existing);
-  const id = randomUUID();
-  const session = { cart: new Map(), orders: [] };
-  sessions.set(id, session);
-  res.setHeader('Set-Cookie', 'ambi_preview=' + id + '; HttpOnly; SameSite=Lax; Path=/');
-  return session;
 }
 
 function cartSummary(session) {
@@ -147,7 +135,7 @@ function sendJSON(res, value, status = 200) {
 }
 
 function redirect(res, location) {
-  res.writeHead(303, { Location: location });
+  res.writeHead(303, { Location: location, 'Cache-Control': 'no-store' });
   res.end();
 }
 
@@ -177,19 +165,32 @@ const checkoutBody = await readFile(join(previewRoot, 'checkout.liquid'), 'utf8'
 const accountBody = await readFile(join(previewRoot, 'account.liquid'), 'utf8');
 
 async function handle(req, res) {
-  const url = new URL(req.url, origin);
+  const secure = Boolean(req.socket?.encrypted) || (onVercel && process.env.VERCEL_ENV !== 'development');
+  const protocol = secure ? 'https' : 'http';
+  const url = new URL(req.url, `${protocol}://${req.headers.host || '127.0.0.1'}`);
+  if (onVercel && url.searchParams.has('__ambi_path')) {
+    if (url.pathname === '/api/storefront') url.pathname = url.searchParams.get('__ambi_path') || url.pathname;
+    url.searchParams.delete('__ambi_path');
+  }
   const path = url.pathname.replace(/\/$/, '') || '/';
-  if (req.method === 'GET' && path.startsWith('/assets/')) return sendAsset(res, path);
+  if (req.method === 'GET' && !onVercel && path.startsWith('/assets/')) return sendAsset(res, path);
+  if (['GET', 'HEAD'].includes(req.method) && path === '/healthz') {
+    return sendJSON(res, { status: 'ok', storefront: 'ambi-preview', products: products.length });
+  }
   if (req.method === 'GET' && path === '/preview/delivery') return sendJSON(res, deliveryFor(url.searchParams.get('pin')));
 
-  const session = getSession(req, res);
+  const session = getSession(req);
   if (req.method === 'POST' && ['/cart/add', '/cart/add.js'].includes(path)) {
     const data = await parseBody(req);
     const id = String(data instanceof URLSearchParams ? data.get('id') : data?.items?.[0]?.id);
     const selected = variants.get(id)?.variant;
     const count = (session.cart.get(id) || 0) + 1;
     if (!selected || selected.stock < count) return sendJSON(res, { description: 'That quantity is sold out.' }, 422);
+    if (!session.cart.has(id) && session.cart.size >= cartLineLimit) {
+      return sendJSON(res, { description: 'This sample bag has reached its item limit.' }, 422);
+    }
     session.cart.set(id, count);
+    saveSession(res, session, secure);
     if (path.endsWith('.js')) return sendJSON(res, { items: [{ id, quantity: count }] });
     return redirect(res, '/cart');
   }
@@ -205,6 +206,7 @@ async function handle(req, res) {
       if (quantity === 0) session.cart.delete(id);
       else session.cart.set(id, quantity);
     }
+    saveSession(res, session, secure);
     if (clipped) return redirect(res, '/cart?stock=1');
     return redirect(res, data.has('checkout') && session.cart.size ? '/checkout' : '/cart');
   }
@@ -217,12 +219,16 @@ async function handle(req, res) {
     const order = { id: 'TEST-' + randomUUID().slice(0, 8).toUpperCase(), total: cartSummary(session).total_price + shippingPrice };
     session.orders.unshift(order);
     session.cart.clear();
+    saveSession(res, session, secure);
     return redirect(res, '/account?order=' + order.id);
   }
   if (req.method !== 'GET') return sendJSON(res, { description: 'Method not supported in this preview.' }, 405);
   if (path === '/cart/change') {
     const id = [...session.cart.keys()][Number(url.searchParams.get('line')) - 1];
-    if (id && url.searchParams.get('quantity') === '0') session.cart.delete(id);
+    if (id && url.searchParams.get('quantity') === '0') {
+      session.cart.delete(id);
+      saveSession(res, session, secure);
+    }
     return redirect(res, '/cart');
   }
   if (path === '/') return page(res, url, session, { section: 'ambi-home', title: 'ambi | The Art of Feeling at Home', pageType: 'index' });
@@ -277,27 +283,13 @@ async function handle(req, res) {
   return page(res, url, session, { section: 'ambi-not-found', title: 'Page not found', status: 404 });
 }
 
-const server = createServer((req, res) => {
-  handle(req, res).catch((error) => {
-    console.error(error);
+export async function handleStorefront(req, res) {
+  try {
+    await handle(req, res);
+  } catch (error) {
+    if (onVercel) console.error('Ambi storefront request failed', { method: req.method, error: error.code || error.name });
+    else console.error(error);
     if (!res.headersSent) sendJSON(res, { description: 'The private preview could not load this page.' }, 500);
     else res.end();
-  });
-});
-
-server.on('error', (error) => {
-  if (error.code !== 'EADDRINUSE' || requestedPort || port >= 4182) {
-    console.error('Could not start the ambi preview:', error.message);
-    process.exitCode = 1;
-    return;
   }
-  port += 1;
-  server.listen(port, host);
-});
-
-server.on('listening', () => {
-  origin = 'http://' + host + ':' + server.address().port;
-  console.log('ambi private preview: ' + origin);
-});
-
-server.listen(port, host);
+}
