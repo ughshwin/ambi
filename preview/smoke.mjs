@@ -69,7 +69,12 @@ async function checkHomepageDepartments(page, { mobile = false } = {}) {
   });
   const [home, kurtis] = await departments.evaluateAll((tiles) => tiles.map((tile) => {
     const { x, y, width, height, bottom } = tile.getBoundingClientRect();
-    return { x, y, width, height, bottom };
+    const photo = tile.querySelector('.department-photo').getBoundingClientRect();
+    const labelOverlaysPhoto = [...tile.querySelectorAll('.department-label, .department-label svg')].every((element) => {
+      const label = element.getBoundingClientRect();
+      return label.left > photo.left && label.right < photo.right && label.top > photo.top && label.bottom < photo.bottom;
+    });
+    return { x, y, width, height, bottom, labelOverlaysPhoto };
   }));
   const banner = await page.locator('.lifestyle-heading').boundingBox();
   const { left, right, viewportWidth, corners } = await page.locator('.lifestyle-hero').evaluate((hero) => ({
@@ -82,6 +87,7 @@ async function checkHomepageDepartments(page, { mobile = false } = {}) {
   assert.ok(Math.abs(right - viewportWidth) <= 1);
   assert.deepEqual(corners, ['0px', '0px', '0px']);
   assert.ok(Math.abs(home.width - kurtis.width) <= 1 && Math.abs(home.height - kurtis.height) <= 1);
+  assert.ok(home.labelOverlaysPhoto && kurtis.labelOverlaysPhoto, 'Department labels and arrows should sit inside the photos');
   if (mobile) {
     assert.ok(home.x < kurtis.x && home.y === kurtis.y);
     assert.ok(Math.abs(home.x + home.width - kurtis.x) < 1, 'Department tiles should meet side by side');
@@ -343,20 +349,74 @@ try {
   await page.locator('#kurti-fit').waitFor();
   assert.equal(new URL(page.url()).hash, '#kurti-fit');
   await page.goBack();
-  const sizeChoices = page.locator('.variant-options');
+  const sizeChoices = page.getByRole('group', { name: 'Size', exact: true });
   await sizeChoices.getByText('XL', { exact: true }).click();
   assert.equal(await page.getByRole('button', { name: 'Sold out' }).isDisabled(), true);
   await sizeChoices.getByText('L', { exact: true }).click();
   assert.match(await page.locator('dd[data-dimensions]').innerText(), /Bust 104 cm/);
+  const tones = page.locator('[data-skin-tone-picker]');
+  assert.deepEqual(await tones.getByRole('radio').evaluateAll((options) => options.map((option) => option.getAttribute('aria-label'))),
+    ['Very light', 'Fair', 'Light', 'Light medium', 'Medium', 'Golden tan', 'Caramel', 'Medium deep', 'Deep', 'Very deep']);
+  const variantBeforeTone = new URL(page.url()).searchParams.get('variant');
+  const originalKurti = page.locator('.product-main-image');
+  const tonePreview = page.locator('.skin-tone-composite');
+  await originalKurti.evaluate((image) => image.decode());
+  assert.ok(await originalKurti.evaluate((image) => image.naturalWidth >= 1200));
+  assert.equal(await page.locator('.gallery-thumbnails img').first().getAttribute('src'), '/assets/ambi-womens-kurtis.jpg');
+  await tones.getByRole('radio', { name: 'Very deep', exact: true }).check();
+  await tonePreview.waitFor({ state: 'visible' });
+  assert.equal(await tonePreview.evaluate((canvas) => canvas.width), await originalKurti.evaluate((image) => image.naturalWidth));
+  assert.equal(new URL(page.url()).searchParams.get('variant'), variantBeforeTone);
+  await page.getByRole('button', { name: 'View product photo 2' }).click();
+  await page.waitForFunction(() => {
+    const photo = document.querySelector('.product-main-image');
+    const preview = document.querySelector('.skin-tone-composite');
+    return !preview.hidden && photo.currentSrc.endsWith('/ambi-womens-kurtis-detail-hires.jpg');
+  });
+  const detailPixels = await tonePreview.evaluate((preview) => {
+    const original = document.createElement('canvas');
+    original.width = preview.width;
+    original.height = preview.height;
+    const source = original.getContext('2d', { willReadFrequently: true });
+    source.drawImage(document.querySelector('.product-main-image'), 0, 0, preview.width, preview.height);
+    const composite = preview.getContext('2d');
+    const sample = (context, x, y) => [...context.getImageData(x, y, 1, 1).data];
+    return {
+      protectedEdges: [[660, 55], [867, 165], [423, 51]].map(([x, y]) => [sample(source, x, y), sample(composite, x, y)]),
+      nearbySkin: [sample(source, 658, 92)[0], sample(composite, 658, 92)[0]],
+    };
+  });
+  for (const [original, preview] of detailPixels.protectedEdges) assert.deepEqual(preview, original);
+  assert.ok(detailPixels.nearbySkin[1] < detailPixels.nearbySkin[0]);
+  assert.equal(await tones.getByRole('radio', { name: 'Very deep', exact: true }).isChecked(), true);
+  await tones.getByRole('radio', { name: 'Light medium', exact: true }).check();
+  await tonePreview.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'View product photo 1' }).click();
   await shot(page, 'ambi-kurti.png');
   await page.getByRole('button', { name: 'Add to bag' }).click();
   await page.waitForURL('**/cart');
   assert.match(await page.locator('.cart-line').innerText(), /Gulab Cotton Kurti\s+L/);
   await page.goto(origin + '/products/gul-paisley-bedsheet');
+  assert.equal(await page.locator('[data-skin-tone-picker]').count(), 0);
   await page.getByRole('button', { name: 'Add to bag' }).click();
   await page.waitForURL('**/cart');
   assert.equal(await page.locator('.cart-line').count(), 2);
   await page.getByText('₹3,198', { exact: true }).waitFor();
+
+  const ivoryKurti = categories['womens-kurtis'].products.find((product) => product.metafields.ambi.colour.value === 'Ivory');
+  await page.goto(origin + ivoryKurti.url);
+  await page.getByRole('radio', { name: 'Very deep', exact: true }).check();
+  await tonePreview.waitFor({ state: 'visible' });
+  assert.equal(await originalKurti.getAttribute('src'), '/assets/ambi-womens-kurtis-ivory-hires.jpg');
+  assert.ok(await tonePreview.evaluate(async (canvas) => {
+    const picker = document.querySelector('[data-skin-tone-picker]');
+    const maskUrl = JSON.parse(picker.dataset.masks)[picker.dataset.imageId];
+    if (!maskUrl) return false;
+    const mask = new Image();
+    mask.src = maskUrl;
+    await mask.decode();
+    return canvas.width >= 1200 && mask.naturalWidth === canvas.width && mask.naturalHeight === canvas.height;
+  }));
 
   for (const device of ['iPhone 13', 'Pixel 7']) {
     const mobile = track(await browser.newPage(devices[device]));

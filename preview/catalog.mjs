@@ -58,8 +58,9 @@ const categoryRecords = {
   'womens-kurtis': ['Women’s Kurtis', 'Browse everyday kurtis and compare garment measurements for each size.'],
 };
 
-function productImage(id, file, alt) {
-  return { id, src: '/assets/' + file, alt };
+function productImage(id, file, alt, hasHighResolution = false) {
+  const src = '/assets/' + file;
+  return { id, src, alt, ...(hasHighResolution && { gallerySrc: src.replace(/\.jpg$/, '-hires.jpg') }) };
 }
 
 export const products = [...featuredRecords, ...extraSampleRecords].map((record, index) => {
@@ -67,11 +68,15 @@ export const products = [...featuredRecords, ...extraSampleRecords].map((record,
   const url = '/products/' + record.handle;
   const photoStem = 'ambi-' + record.category;
   const mainPhoto = record.hasStyledGallery ? photoStem : photoStem + '-' + record.colour.toLowerCase();
-  const images = [productImage(record.id * 10, mainPhoto + '.jpg', record.title + ' in ' + record.colour)];
+  const isKurti = record.category === 'womens-kurtis';
+  const images = [productImage(record.id * 10, mainPhoto + '.jpg', record.title + ' in ' + record.colour, isKurti)];
   if (record.hasStyledGallery) {
-    images.push(productImage(record.id * 10 + 1, photoStem + '-detail.jpg', 'Fabric detail of ' + record.title));
+    images.push(productImage(record.id * 10 + 1, photoStem + '-detail.jpg', 'Fabric detail of ' + record.title, isKurti));
   }
   if (record.prints) images.push(productImage(13, 'ambi-hero.jpg', 'Ivory bedding with a floral print'));
+  const skinToneMasks = isKurti
+    ? Object.fromEntries(images.map(({ id, src }) => [id, src.replace('ambi-womens-kurtis', 'ambi-kurti-skin').replace(/\.jpg$/, '.png')]))
+    : null;
   const variants = record.sizes.map((size, index) => {
     const options = record.prints ? [size, record.prints[index]] : [size];
     return {
@@ -108,6 +113,7 @@ export const products = [...featuredRecords, ...extraSampleRecords].map((record,
         pack_contents: { value: record.pack },
         construction: { value: record.construction },
         care: { value: record.care },
+        ...(skinToneMasks && { skin_tone_masks: { value: skinToneMasks } }),
       },
     },
   };

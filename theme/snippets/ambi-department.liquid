@@ -2,6 +2,8 @@
   <div class="department-photo">
     {% if photo != blank %}
       {{ photo | image_url: width: 1440 | image_tag: widths: '240, 360, 520, 720, 960, 1440', sizes: '50vw', alt: '' }}
+    {% elsif fallback_asset != blank %}
+      <img src="{{ fallback_asset | asset_url }}" alt="">
     {% endif %}
   </div>
   <div class="department-label">

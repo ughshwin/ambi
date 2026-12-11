@@ -8,7 +8,6 @@
 {% assign home_feature = section.settings.featured_home | default: home_products.first %}
 {% assign kurti_feature = section.settings.featured_kurti | default: kurti_products.first %}
 {% assign home_photo = section.settings.hero | default: home_collection.image | default: home_feature.featured_image %}
-{% assign kurti_photo = section.settings.kurti_hero | default: kurti_collection.image | default: kurti_feature.featured_image %}
 {% assign preview_sizes = '(min-width: 981px) 15vw, (min-width: 661px) 28vw, 43vw' %}
 
 <section class="lifestyle-hero" aria-labelledby="home-title">
@@ -22,7 +21,7 @@
   </div>
   <div class="lifestyle-grid">
     {% render 'ambi-department', title: 'Home', link: home_url, photo: home_photo, department: 'home' %}
-    {% render 'ambi-department', title: 'Women’s Kurtis', link: kurti_url, photo: kurti_photo, department: 'kurtis' %}
+    {% render 'ambi-department', title: 'Women’s Kurtis', link: kurti_url, photo: section.settings.kurti_hero, fallback_asset: 'ambi-kurti-hero.jpg', department: 'kurtis' %}
   </div>
 </section>
 

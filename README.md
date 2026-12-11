@@ -51,6 +51,12 @@ Use **Observability** to review storefront function requests and errors, and **L
 
 Put flat or fitted and mattress depth in the sheet specifications, closure and single or pair on pillow covers, shell and fill on comforters, and the layer construction on dohars. For kurtis, include fit, neckline and sleeve length in the construction field and use measured garment bust and length for each variant. Set `ambi.colour` on every product if Colour is a product-level filter.
 
+### Skin-tone previews
+
+The sample catalog includes a skin mask for every kurti gallery photo. On Shopify, add a product metafield named `ambi.skin_tone_masks` with type JSON. Map each gallery image’s numeric `image.id` to its mask PNG URL, for example `{"123456789":"https://cdn.shopify.com/example/kurti-skin-mask.png"}`. [Shopify metafields](https://shopify.dev/docs/api/liquid/objects/metafield) · [Shopify image IDs](https://shopify.dev/docs/api/liquid/objects/image#image-id)
+
+Use the photo’s original dimensions and crop for its transparent PNG. Give skin opaque coverage, keep partial coverage at the natural edges, and leave the garment, hair, lips, accessories, and background transparent. Host the photo and mask on the storefront or a CDN that allows cross-origin image requests. The picker appears on kurti products with masks and applies to the current gallery photo.
+
 ## Rehearsal and daily operation
 
 - Test variant prices, images, sizes, sold-out states, stock limits, unsupported and supported PINs, guest checkout, order emails, and confirmed, failed, and pending payments. Verify that a gateway-confirmed payment produces one paid Shopify order and that updating the address at checkout reruns the PIN check.

@@ -23,7 +23,10 @@ liquid.registerFilter('money_without_trailing_zeros', money);
 liquid.registerFilter('money_without_currency', (cents) => ((cents || 0) / 100).toFixed(2));
 liquid.registerFilter('asset_url', (name) => '/assets/' + name);
 liquid.registerFilter('stylesheet_tag', (url) => '<link rel="stylesheet" href="' + escape(url) + '">');
-liquid.registerFilter('image_url', (image) => image?.src || '');
+liquid.registerFilter('image_url', (image, ...attributes) => {
+  const width = attributes.find((attribute) => Array.isArray(attribute) && attribute[0] === 'width')?.[1];
+  return (width >= 1100 && image?.gallerySrc) || image?.src || '';
+});
 liquid.registerFilter('image_tag', (url, ...attributes) => {
   const supported = new Set(['class', 'alt', 'loading', 'fetchpriority']);
   const params = Object.fromEntries(attributes.filter(([name]) => supported.has(name)));
@@ -40,7 +43,6 @@ const previewSettings = {
   'ambi-header': { announcement: 'Private preview · Sample catalog' },
   'ambi-home': {
     hero: { src: '/assets/ambi-hero.jpg' },
-    kurti_hero: { src: '/assets/ambi-womens-kurtis.jpg' },
   },
 };
 const pinMarkup = await readFile(join(previewRoot, 'pin.liquid'), 'utf8');
