@@ -1,7 +1,13 @@
 <footer class="site-footer">
   <div class="container footer-grid">
     <div class="footer-brand">
-      <a href="{{ routes.root_url }}"><img src="{{ 'ambi-logo.jpg' | asset_url }}" width="144" height="144" loading="lazy" alt="ambi, The Art of Feeling at Home"></a>
+      <a href="{{ routes.root_url }}">
+        <span class="footer-logo">
+          <img src="{{ 'ambi-paisley.png' | asset_url }}" width="280" height="425" loading="lazy" alt="">
+          <img class="footer-logo-wordmark" src="{{ 'ambi-wordmark.png' | asset_url }}" width="451" height="172" loading="lazy" alt="ambi">
+        </span>
+        <span class="footer-tagline">The Art of Feeling at Home</span>
+      </a>
     </div>
     <nav aria-label="Shop">
       <h2>Shop</h2>
