@@ -84,11 +84,12 @@ async function checkHomepageDepartments(page, { mobile = false } = {}) {
   assert.ok(Math.abs(home.width - kurtis.width) <= 1 && Math.abs(home.height - kurtis.height) <= 1);
   if (mobile) {
     assert.ok(home.x < kurtis.x && home.y === kurtis.y);
+    assert.ok(Math.abs(home.x + home.width - kurtis.x) < 1, 'Department tiles should meet side by side');
     assert.ok(Math.abs(banner.y + banner.height - home.y) <= 1);
   } else {
     assert.ok(Math.abs(banner.width - home.width) <= 1);
     assert.ok(home.y === banner.y && Math.abs(banner.x + banner.width - home.x) <= 1);
-    assert.ok(home.x === kurtis.x && home.bottom <= kurtis.y);
+    assert.ok(home.x === kurtis.x && Math.abs(home.bottom - kurtis.y) < 1, 'Stacked department tiles should meet');
     assert.ok(Math.abs(banner.y + banner.height - kurtis.bottom) <= 1);
   }
   assert.ok(kurtis.bottom <= await page.evaluate(() => window.innerHeight));
